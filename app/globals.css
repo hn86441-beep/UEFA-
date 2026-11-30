@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --font-display: "Teko", "Cairo", sans-serif;
-  --font-body: "Cairo", sans-serif;
+  --font-display: var(--f-teko), var(--f-cairo), sans-serif;
+  --font-body: var(--f-cairo), sans-serif;
 }
 
 html, body {
@@ -44,7 +44,7 @@ html, body {
 }
 
 .font-display { font-family: var(--font-display); letter-spacing: 0.02em; }
-.font-brand { font-family: "Lalezar", var(--font-display), sans-serif; letter-spacing: 0.01em; }
+.font-brand { font-family: var(--f-lalezar), var(--f-cairo), sans-serif; letter-spacing: 0.01em; }
 .crest-star { filter: drop-shadow(0 0 12px rgba(212,175,55,0.55)); }
 
 @keyframes crestPulse {
@@ -74,7 +74,9 @@ html, body {
 .glass-card > * { position: relative; z-index: 1; }
 
 .gold-text {
-  background: linear-gradient(180deg, #f6e2a0, #d4af37 60%, #a9812a);
+  background: linear-gradient(100deg, #f6e2a0 0%, #d4af37 38%, #fff3c4 50%, #d4af37 62%, #a9812a 100%);
+  background-size: 240% 100%;
+  animation: goldSheen 8s ease-in-out infinite;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -126,3 +128,87 @@ table { border-collapse: collapse; }
   100% { opacity: 0; }
 }
 .flash-pulse { animation: flashPulse 0.9s ease-out forwards; }
+
+
+/* ================= تحسينات الهاتف والسلاسة والتصميم ================= */
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+button { touch-action: manipulation; }
+input, select, textarea, button { font-family: inherit; }
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+:focus-visible { outline: 2px solid #f3d675; outline-offset: 2px; }
+
+@keyframes goldSheen { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+
+/* انتقال الصفحات */
+@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: pageIn 0.28s ease-out both; }
+
+/* هيكل التحميل */
+.skeleton { position: relative; overflow: hidden; background: rgba(255, 255, 255, 0.05); border-radius: 16px; }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(243, 214, 117, 0.12), transparent);
+  animation: skel 1.4s ease-in-out infinite;
+}
+@keyframes skel { to { transform: translateX(100%); } }
+
+/* شعارات الفرق */
+.team-logo { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
+.team-logo-fallback {
+  background: linear-gradient(145deg, #1b2860, #0b1230);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  color: #f3d675;
+}
+@keyframes logoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.logo-glow {
+  filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.5)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  animation: logoFloat 5s ease-in-out infinite;
+}
+
+/* بقعة ضوء تتبع المؤشر داخل البطاقات (يحرّكها Spotlight.jsx على الحاسوب) */
+.glass-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(243, 214, 117, 0.1), transparent 60%);
+}
+.glass-card:hover::after { opacity: 1; }
+
+/* حلقة متوهّجة دوّارة حول المباراة المباشرة */
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ringSpin { to { --a: 360deg; } }
+.live-ring { position: relative; }
+.live-ring::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--a), #ef4444, #f3d675, #8a2be2, #ef4444);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: ringSpin 3s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(6vw, 4vw, 0); } }
+@media (min-width: 768px) {
+  .fl1 { animation: drift 20s ease-in-out infinite alternate; }
+  .fl2 { animation: drift 26s ease-in-out infinite alternate-reverse; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
