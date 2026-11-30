@@ -3,6 +3,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Nav from "../../components/Nav";
+import TeamLogo from "../../components/TeamLogo";
+import { PageSkeleton } from "../../components/Skeleton";
 import { LiveFlash, SoundToggle, eventMeta } from "../../components/LiveBits";
 import { useLeagueData } from "../../lib/useLeagueData";
 import { useEventSounds } from "../../lib/useEventSounds";
@@ -104,7 +106,7 @@ function LiveInner() {
           <SoundToggle on={soundOn} setOn={setSoundOn} needsUnlock={needsUnlock} unlock={unlock} hasClips={hasClips} test={test} status={status} />
         </div>
 
-        {loading && <p className="text-center text-white/40 py-24 font-display text-2xl">جارِ التحميل...</p>}
+        {loading && <PageSkeleton hero />}
         {!loading && !data && <p className="text-center text-white/60 py-24">تعذر تحميل البيانات{error ? `: ${error}` : ""}</p>}
         {!loading && data && !match && <p className="text-center text-white/50 py-24">لا توجد مباريات بعد.</p>}
 
@@ -133,7 +135,7 @@ function LiveInner() {
                 {match.stage === "knockout" && match.round ? <span className="text-gold2/70">• {match.round}</span> : null}
               </p>
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                <p className="min-w-0 font-brand text-base sm:text-3xl text-white leading-tight break-words">{teamA?.name || "؟"}</p>
+                <div className="min-w-0 flex flex-col items-center gap-1.5"><TeamLogo team={teamA} size={64} /><p className="min-w-0 font-brand text-base sm:text-3xl text-white leading-tight break-words">{teamA?.name || "؟"}</p></div>
                 <p className="font-display text-4xl sm:text-7xl text-gold2 tabular-nums px-1 flex items-center justify-center gap-1.5">
                   {showScore ? (
                     <>
@@ -143,7 +145,7 @@ function LiveInner() {
                     </>
                   ) : "VS"}
                 </p>
-                <p className="min-w-0 font-brand text-base sm:text-3xl text-white leading-tight break-words">{teamB?.name || "؟"}</p>
+                <div className="min-w-0 flex flex-col items-center gap-1.5"><TeamLogo team={teamB} size={64} /><p className="min-w-0 font-brand text-base sm:text-3xl text-white leading-tight break-words">{teamB?.name || "؟"}</p></div>
               </div>
               {goals.length > 0 && (
                 <div className="grid grid-cols-2 gap-2 mt-3 text-[11px] text-white/55">
