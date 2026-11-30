@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Nav from "../../components/Nav";
+import { PageSkeleton } from "../../components/Skeleton";
 import { useLeagueData } from "../../lib/useLeagueData";
 import { analyze, monthsOf, monthLabel, BADGES, POS_LABELS, POS_SHORT, TIER_STYLE, tierBg } from "../../lib/extras";
 
@@ -44,7 +45,7 @@ export default function StarsPage() {
           </select>
         </div>
 
-        {loading && <p className="text-center text-white/40 py-20 font-display text-2xl">جارِ التحميل...</p>}
+        {loading && <PageSkeleton />}
         {!loading && !data && <p className="text-center text-white/60 py-20">تعذر تحميل البيانات{error ? `: ${error}` : ""}</p>}
         {data && players.length === 0 && (
           <p className="text-center text-white/50 py-16">لا توجد بيانات كافية بعد — تظهر البطاقات بعد انتهاء مباريات فيها لاعبون مسجّلون.</p>
