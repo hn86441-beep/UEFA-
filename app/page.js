@@ -9,6 +9,8 @@ import { LiveFlash, SoundToggle, eventText } from "../components/LiveBits";
 import { computeStandings, computeTopScorers, matchEventsTimeline, detectLeagueStage, computeRecordsBook } from "../lib/logic";
 import Link from "next/link";
 import UpcomingResults from "../components/UpcomingResults";
+import TeamLogo from "../components/TeamLogo";
+import { PageSkeleton } from "../components/Skeleton";
 
 const TABS = [
   { id: "standings", label: "الترتيب" },
@@ -31,6 +33,10 @@ function HomeInner() {
   const { data, loading, error } = useLeagueData({ poll: pollMs, url: "/api/live" });
   const searchParams = useSearchParams();
   const [tab, setTab] = useState(searchParams.get("tab") || "standings");
+  useEffect(() => {
+    const t = searchParams.get("tab");
+    if (t && TABS.some((x) => x.id === t)) setTab(t);
+  }, [searchParams]);
   const [confettiTick, setConfettiTick] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const { flash, needsUnlock, unlock, hasClips, test, status } = useEventSounds(data, soundOn);
@@ -50,7 +56,7 @@ function HomeInner() {
     }
   }
 
-  if (loading) return <Shell><p className="text-center text-white/40 font-display text-2xl py-24">جارِ تحميل الدوري...</p></Shell>;
+  if (loading) return <Shell><PageSkeleton hero /></Shell>;
   if (error || !data) return <Shell><p className="text-center text-white/60 py-24">تعذر تحميل البيانات{error ? `: ${error}` : ""}</p></Shell>;
 
   const { teams, groups, matches, settings } = data;
@@ -99,12 +105,12 @@ function HomeInner() {
             <TodaysMatchesBanner matches={todaysMatches} teamById={teamById} />
           )}
 
-          <div className="flex justify-center gap-2 mb-8 flex-wrap">
+          <div className="flex sm:justify-center gap-2 mb-8 overflow-x-auto no-scrollbar -mx-4 px-4 snap-x">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => handleTabChange(t.id)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
+                className={`shrink-0 snap-start whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 ${
                   tab === t.id ? "bg-gold/90 text-black" : "glass-card text-white/70 hover:text-white"
                 }`}
               >
@@ -185,6 +191,7 @@ function CoronationBanner({ team, settings }) {
     <section className="relative overflow-hidden rounded-2xl mx-auto max-w-3xl mt-8 p-8 text-center border-2 border-gold bg-gradient-to-b from-[#241b0a] to-[#0b0d20] shadow-[0_0_40px_rgba(212,175,55,0.35)] pop-in">
       <Confetti trigger={tick} />
       <p className="text-gold2/80 tracking-[0.3em] text-xs mb-2">🏆 بطل الموسم {settings?.season}</p>
+      <TeamLogo team={team} size={96} className="mx-auto mb-3 logo-glow" />
       <h2 className="font-brand text-5xl sm:text-6xl gold-text mb-2">{team.name}</h2>
       {settings?.awards?.bestPlayer && (
         <p className="text-white/60 text-sm">⭐ أفضل لاعب في الموسم: {settings.awards.bestPlayer}</p>
@@ -412,14 +419,14 @@ function MatchCard({ match, teamA, teamB }) {
         onClick={() => hasDetails && setOpen(!open)}
         className={`w-full flex items-center justify-between text-sm px-3 py-2 ${hasDetails ? "cursor-pointer hover:bg-white/5" : "cursor-default"}`}
       >
-        <span className="truncate">{teamA?.name}</span>
+        <span className="truncate flex items-center gap-1.5"><TeamLogo team={teamA} size={20} />{teamA?.name}</span>
         <span className="flex items-center gap-2 px-3">
           <span className="font-display text-lg text-gold2">
             {match.played ? `${match.scoreA} - ${match.scoreB}` : "vs"}
           </span>
           {hasDetails && <span className="text-white/30 text-xs">{open ? "▲" : "▼"}</span>}
         </span>
-        <span className="truncate text-left">{teamB?.name}</span>
+        <span className="truncate text-left flex items-center gap-1.5"><TeamLogo team={teamB} size={20} />{teamB?.name}</span>
       </button>
       {open && hasDetails && (
         <div className="border-t border-white/10 bg-black/20 px-4 py-3 space-y-3">
@@ -477,9 +484,9 @@ function BracketTab({ teams, matches }) {
                     {formatMatchDateTime(m) && (
                       <p className="text-[11px] text-white/35 text-center mb-2">🕐 {formatMatchDateTime(m)}</p>
                     )}
-                    <MatchLine name={teamById[m.teamA]?.name} score={m.scoreA} isWinner={m.winner === m.teamA} played={m.played} />
+                    <MatchLine name={teamById[m.teamA]?.name} team={teamById[m.teamA]} score={m.scoreA} isWinner={m.winner === m.teamA} played={m.played} />
                     <div className="h-px bg-white/10 my-2" />
-                    <MatchLine name={teamById[m.teamB]?.name} score={m.scoreB} isWinner={m.winner === m.teamB} played={m.played} />
+                    <MatchLine name={teamById[m.teamB]?.name} team={teamById[m.teamB]} score={m.scoreB} isWinner={m.winner === m.teamB} played={m.played} />
                     <BracketMatchScorers match={m} teamA={teamById[m.teamA]} teamB={teamById[m.teamB]} />
                   </div>
                 ))}
@@ -528,11 +535,12 @@ function getRoundTheme(roundLabel, isFinal) {
   return { icon: "", title: "text-white/80", underline: "linear-gradient(90deg, transparent, #d4af37, transparent)", card: "glass-card" };
 }
 
-function MatchLine({ name, score, isWinner, played }) {
+function MatchLine({ name, team, score, isWinner, played }) {
   return (
     <div className={`flex items-center justify-between text-sm ${isWinner ? "text-gold2 font-bold" : "text-white/70"}`}>
       <span className="truncate flex items-center gap-1.5">
         {isWinner && <span className="text-xs">★</span>}
+        <TeamLogo team={team} size={20} />
         {name || "—"}
       </span>
       <span className="font-display text-lg">{played ? score : "-"}</span>
@@ -692,6 +700,7 @@ function MiniTable({ table }) {
           <tr key={t.id} className={i < 2 ? "text-white" : "text-white/60"}>
             <td className="py-1.5 flex items-center gap-2">
               <span className="w-4 text-gold2/70 text-xs">{i + 1}</span>
+              <TeamLogo team={t} size={22} />
               <Link href={`/team/${t.id}`} className="hover:text-gold2 transition">{t.name}</Link>
             </td>
             <td className="text-center">{t.played}</td>
@@ -724,7 +733,7 @@ export function FullTable({ teams }) {
         {teams.map((t, i) => (
           <tr key={t.id} className="border-t border-white/5">
             <td className="py-2 text-white/40">{i + 1}</td>
-            <td className="py-2 font-semibold"><Link href={`/team/${t.id}`} className="hover:text-gold2 transition">{t.name}</Link></td>
+            <td className="py-2 font-semibold"><Link href={`/team/${t.id}`} className="hover:text-gold2 transition inline-flex items-center gap-2"><TeamLogo team={t} size={24} />{t.name}</Link></td>
             <td className="text-center">{t.played}</td>
             <td className="text-center">{t.won}</td>
             <td className="text-center">{t.drawn}</td>
