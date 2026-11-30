@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Nav from "../../../components/Nav";
+import TeamLogo from "../../../components/TeamLogo";
+import { PageSkeleton } from "../../../components/Skeleton";
 import { kickoffMs, countdownParts, useNow } from "../../../components/UpcomingResults";
 import { useLeagueData } from "../../../lib/useLeagueData";
 import { computeStandings } from "../../../lib/logic";
@@ -113,7 +115,7 @@ export default function TeamPage() {
     return (
       <>
         <Nav leagueName={leagueName} />
-        <main className="max-w-4xl mx-auto px-4 py-24 text-center text-white/40 font-display text-2xl">جارِ التحميل...</main>
+        <main className="max-w-4xl mx-auto px-4 pb-28 pt-6"><PageSkeleton hero /></main>
       </>
     );
   }
@@ -149,6 +151,7 @@ export default function TeamPage() {
         {/* الترويسة */}
         <section className="glass-card rounded-2xl p-5 sm:p-7 text-center">
           <p className="text-gold2/70 text-xs mb-1">{groupName ? `المجموعة ${groupName}` : "الفريق"}</p>
+          <TeamLogo team={team} size={112} className="mx-auto mb-3 logo-glow" />
           <h1 className="font-brand text-4xl sm:text-6xl gold-text mb-3">{team.name}</h1>
           <div className="flex items-center justify-center gap-2 mb-4 flex-wrap">
             {rank && <span className="text-xs px-3 py-1 rounded-full border border-gold/40 text-gold2">المركز {rank} في المجموعة</span>}
@@ -180,7 +183,7 @@ export default function TeamPage() {
 
         {/* مباشر الآن */}
         {liveRows.map((r) => (
-          <Link key={r.m.id} href={`/live?match=${r.m.id}`} className="block rounded-2xl border border-red-500/50 bg-red-500/10 p-4 text-center">
+          <Link key={r.m.id} href={`/live?match=${r.m.id}`} className="live-ring block rounded-2xl border border-red-500/50 bg-red-500/10 p-4 text-center">
             <p className="text-red-300 text-xs mb-1 flex items-center justify-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> مباشر الآن — اضغط للمتابعة</p>
             <p className="font-semibold">
               {team.name} <span className="font-display text-xl text-gold2 px-2">{r.my ?? 0} - {r.op ?? 0}</span> {r.opp?.name}
