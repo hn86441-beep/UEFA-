@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --font-display: var(--f-teko), var(--f-cairo), sans-serif;
-  --font-body: var(--f-cairo), sans-serif;
+  --font-display: "Teko", "Cairo", sans-serif;
+  --font-body: "Cairo", sans-serif;
 }
 
 html, body {
@@ -44,7 +44,7 @@ html, body {
 }
 
 .font-display { font-family: var(--font-display); letter-spacing: 0.02em; }
-.font-brand { font-family: var(--f-lalezar), var(--f-cairo), sans-serif; letter-spacing: 0.01em; }
+.font-brand { font-family: "Lalezar", "Cairo", sans-serif; letter-spacing: 0.01em; }
 .crest-star { filter: drop-shadow(0 0 12px rgba(212,175,55,0.55)); }
 
 @keyframes crestPulse {
