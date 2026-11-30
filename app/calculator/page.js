@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import Nav from "../../components/Nav";
+import TeamLogo from "../../components/TeamLogo";
+import { PageSkeleton } from "../../components/Skeleton";
 import { useLeagueData } from "../../lib/useLeagueData";
 import { simulateGroup } from "../../lib/extras";
 
@@ -36,7 +38,7 @@ export default function CalculatorPage() {
         <h1 className="font-brand text-3xl sm:text-5xl gold-text text-center mb-1">🧮 حاسبة التأهل</h1>
         <p className="text-center text-white/40 text-xs sm:text-sm mb-5">أدخل نتائج افتراضية للمباريات المتبقية وشاهد الترتيب والتأهل فورًا</p>
 
-        {loading && <p className="text-center text-white/40 py-20 font-display text-2xl">جارِ التحميل...</p>}
+        {loading && <PageSkeleton />}
         {!loading && !data && <p className="text-center text-white/60 py-20">تعذر تحميل البيانات{error ? `: ${error}` : ""}</p>}
         {data && groups.length === 0 && <p className="text-center text-white/50 py-16">لا توجد مجموعات بعد — تعمل الحاسبة في مرحلة المجموعات.</p>}
 
@@ -73,6 +75,7 @@ export default function CalculatorPage() {
                           <div key={t.id} className={`rounded-xl border px-2.5 py-2 ${t.rank < qualifyN ? "border-green-500/30 bg-green-500/5" : "border-white/10"}`}>
                             <div className="flex items-center gap-2">
                               <span className="font-display text-lg w-6 text-center text-white/50">{t.rank + 1}</span>
+                              <TeamLogo team={t} size={24} />
                               <span className="flex-1 min-w-0 truncate font-semibold">{t.name}</span>
                               {delta !== 0 && <span className={`text-xs ${delta > 0 ? "text-green-400" : "text-red-400"}`}>{delta > 0 ? "▲" : "▼"}{Math.abs(delta)}</span>}
                               <span className="text-[11px] text-white/40 hidden sm:inline">لعب {t.played} · فارق {t.gf - t.ga}</span>
