@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLeagueData } from "../../lib/useLeagueData";
 import { useEventSounds } from "../../lib/useEventSounds";
 import { LiveFlash, eventMeta } from "../../components/LiveBits";
+import TeamLogo from "../../components/TeamLogo";
+import { Sk } from "../../components/Skeleton";
 import { upcomingMatches, recentResults, kickoffMs, countdownParts, useNow } from "../../components/UpcomingResults";
 import { computeStandings, computeTopScorers, matchEventsTimeline } from "../../lib/logic";
 
@@ -86,7 +88,7 @@ export default function TvPage() {
     } catch {}
   }
 
-  if (loading) return <Frame><p className="text-center text-white/40 font-display text-5xl py-40">جارِ التحميل...</p></Frame>;
+  if (loading) return <Frame><div className="px-12 py-24 grid grid-cols-2 gap-8"><Sk className="h-72" /><Sk className="h-72" /></div></Frame>;
   if (error || !data) return <Frame><p className="text-center text-white/60 text-3xl py-40">تعذر تحميل البيانات{error ? `: ${error}` : ""}</p></Frame>;
 
   return (
@@ -184,7 +186,7 @@ function BigTable({ rows }) {
         {rows.map((t, i) => (
           <tr key={t.id} className={`border-t border-white/10 ${i < 2 ? "text-white" : "text-white/65"}`}>
             <td className="py-2 lg:py-3 text-gold2/70 font-display">{i + 1}</td>
-            <td className="py-2 lg:py-3 font-bold truncate max-w-[14rem] lg:max-w-[22rem]">{t.name}</td>
+            <td className="py-2 lg:py-3 font-bold truncate max-w-[14rem] lg:max-w-[22rem]"><span className="inline-flex items-center gap-3"><TeamLogo team={t} size={44} />{t.name}</span></td>
             <td className="text-center">{t.played || 0}</td>
             <td className="text-center" dir="ltr">{(t.gf || 0) - (t.ga || 0) > 0 ? "+" : ""}{(t.gf || 0) - (t.ga || 0)}</td>
             <td className="text-center font-display text-4xl lg:text-6xl text-gold2">{t.points || 0}</td>
@@ -325,12 +327,12 @@ function LiveSlide({ match, teamById, now }) {
       </p>
       <div className="glass-card rounded-3xl p-6 lg:p-10 border-red-500/30">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 lg:gap-8 text-center">
-          <p className="font-brand text-4xl lg:text-7xl truncate">{A?.name}</p>
+          <div className="min-w-0 flex flex-col items-center gap-3"><TeamLogo team={A} size={130} className="logo-glow" /><p className="font-brand text-4xl lg:text-7xl truncate max-w-full">{A?.name}</p></div>
           <div>
             <p className="font-display text-7xl lg:text-[9rem] leading-none text-gold2 tabular-nums" dir="ltr">{match.scoreA ?? 0} - {match.scoreB ?? 0}</p>
             <p className={`font-display text-4xl lg:text-6xl tabular-nums mt-2 ${rem <= 60 && rem > 0 ? "text-red-300 animate-pulse" : "text-green-300"}`} dir="ltr">⏱ {p2(Math.floor(rem / 60))}:{p2(Math.floor(rem % 60))}</p>
           </div>
-          <p className="font-brand text-4xl lg:text-7xl truncate">{B?.name}</p>
+          <div className="min-w-0 flex flex-col items-center gap-3"><TeamLogo team={B} size={130} className="logo-glow" /><p className="font-brand text-4xl lg:text-7xl truncate max-w-full">{B?.name}</p></div>
         </div>
         {events.length > 0 && (
           <div className="mt-6 pt-5 border-t border-white/10 grid sm:grid-cols-2 gap-x-10 gap-y-2 text-xl lg:text-3xl">
