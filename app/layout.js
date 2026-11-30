@@ -1,11 +1,5 @@
 import "./globals.css";
-import { Cairo, Teko, Lalezar } from "next/font/google";
 import Spotlight from "../components/Spotlight";
-
-// خطوط محلية عبر next/font: بلا طلبات خارجية تعطّل الرسم الأول، وبلا قفزة في التخطيط
-const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700", "800", "900"], variable: "--f-cairo", display: "swap" });
-const teko = Teko({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--f-teko", display: "swap" });
-const lalezar = Lalezar({ subsets: ["arabic", "latin"], weight: "400", variable: "--f-lalezar", display: "swap" });
 
 export const metadata = {
   title: "دوري الأبطال",
@@ -21,7 +15,15 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="ar" dir="rtl" className={`${cairo.variable} ${teko.variable} ${lalezar.variable}`}>
+    <html lang="ar" dir="rtl">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Teko:wght@500;600;700&family=Lalezar&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>
         <div className="stadium-bg">
           <div className="floodlight fl1" />
