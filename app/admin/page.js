@@ -2,6 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import Nav from "../../components/Nav";
 import Confetti from "../../components/Confetti";
+import TeamLogo from "../../components/TeamLogo";
+import LogoPicker from "../../components/LogoPicker";
+import { PageSkeleton } from "../../components/Skeleton";
+import { playAlarm, primeAudio } from "../../lib/alarm";
 import { useLeagueData, callApi } from "../../lib/useLeagueData";
 import { computeStandings, computeTopScorers, findVenueConflict } from "../../lib/logic";
 
@@ -53,8 +57,8 @@ export default function AdminPage() {
     return (
       <>
         <Nav />
-        <main className="max-w-6xl mx-auto px-4 py-24 text-center text-white/40 font-display text-2xl">
-          جارِ التحقق...
+        <main className="max-w-6xl mx-auto px-4 pb-28 pt-6">
+          <PageSkeleton />
         </main>
       </>
     );
@@ -123,19 +127,31 @@ function LoginView({ onLoggedIn }) {
 
 /* ==================== لوحة التحكم ==================== */
 const TABS = [
-  { id: "settings", label: "الإعدادات" },
-  { id: "teams", label: "الفرق" },
-  { id: "players", label: "اللاعبون" },
-  { id: "groups", label: "المجموعات والقرعة" },
-  { id: "matches", label: "مباريات المجموعات" },
-  { id: "knockout", label: "خروج المغلوب" },
-  { id: "awards", label: "الهدافون والجوائز" },
-  { id: "archive", label: "أرشيف المواسم" },
+  { id: "matches", icon: "⚽", label: "المباريات" },
+  { id: "knockout", icon: "🏆", label: "خروج المغلوب" },
+  { id: "teams", icon: "🛡️", label: "الفرق" },
+  { id: "players", icon: "👥", label: "اللاعبون" },
+  { id: "groups", icon: "🎲", label: "المجموعات والقرعة" },
+  { id: "awards", icon: "🎖️", label: "الهدافون والجوائز" },
+  { id: "settings", icon: "⚙️", label: "الإعدادات" },
+  { id: "archive", icon: "🗄️", label: "الأرشيف" },
 ];
 
 function Dashboard({ onLoggedOut }) {
   const { data, loading, error, refresh } = useLeagueData();
-  const [tab, setTab] = useState("teams");
+  const [tab, setTabRaw] = useState("matches");
+  useEffect(() => {
+    try {
+      const t = sessionStorage.getItem("cl_admin_tab");
+      if (t && TABS.some((x) => x.id === t)) setTabRaw(t);
+    } catch {}
+  }, []);
+  const setTab = (t) => {
+    setTabRaw(t);
+    try {
+      sessionStorage.setItem("cl_admin_tab", t);
+    } catch {}
+  };
   const [msg, setMsg] = useState(null);
   const [celebrateTick, setCelebrateTick] = useState(0);
 
@@ -157,8 +173,8 @@ function Dashboard({ onLoggedOut }) {
     return (
       <>
         <Nav />
-        <main className="max-w-6xl mx-auto px-4 py-24 text-center text-white/40 font-display text-2xl">
-          جارِ التحميل...
+        <main className="max-w-6xl mx-auto px-4 pb-28 pt-6">
+          <PageSkeleton />
         </main>
       </>
     );
@@ -176,7 +192,7 @@ function Dashboard({ onLoggedOut }) {
     <>
       <Confetti trigger={celebrateTick} />
       <Nav leagueName={data.settings?.leagueName} />
-      <main className="max-w-6xl mx-auto px-2.5 sm:px-4 pb-24">
+      <main className="max-w-6xl mx-auto px-2.5 sm:px-4 pb-28">
         <div className="flex items-center justify-between pt-4 sm:pt-8 pb-3 sm:pb-6">
           <h1 className="font-display text-2xl sm:text-4xl gold-text">لوحة التحكم</h1>
           <button onClick={handleLogout} className="text-sm px-4 py-2 rounded-lg border border-white/15 hover:bg-white/5 transition">
@@ -185,21 +201,24 @@ function Dashboard({ onLoggedOut }) {
         </div>
 
         {msg && (
-          <div className={`mb-4 rounded-lg px-4 py-3 text-sm pop-in ${msg.isError ? "bg-red-500/15 text-red-300 border border-red-500/30" : "bg-green-500/15 text-green-300 border border-green-500/30"}`}>
+          <div role="status" className={`fixed inset-x-3 bottom-24 sm:bottom-6 z-[90] mx-auto max-w-md rounded-xl px-4 py-3 text-sm pop-in shadow-2xl backdrop-blur ${msg.isError ? "bg-red-950/95 text-red-200 border border-red-500/40" : "bg-emerald-950/95 text-emerald-200 border border-emerald-500/40"}`}>
             {msg.text}
           </div>
         )}
 
-        <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-6">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${tab === t.id ? "bg-gold/90 text-black" : "glass-card text-white/70 hover:text-white"}`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="sticky top-0 sm:top-[60px] z-20 -mx-2.5 sm:mx-0 px-2.5 sm:px-0 py-2 mb-4 bg-[#04060d]/92 backdrop-blur-md">
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar snap-x">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`snap-start shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 ${tab === t.id ? "bg-gold text-black shadow-[0_0_18px_rgba(212,175,55,.35)]" : "glass-card text-white/70"}`}
+              >
+                <span>{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div key={tab} className="tab-transition">
@@ -297,9 +316,13 @@ function SettingsTab({ data, refresh, flash }) {
         </div>
       </div>
 
-      <BackupManager data={data} refresh={refresh} flash={flash} />
+      <Collapse title="النسخ الاحتياطي" icon="💾" className="max-w-lg">
+        <BackupManager data={data} refresh={refresh} flash={flash} />
+      </Collapse>
 
-      <SoundClipsManager data={data} refresh={refresh} flash={flash} />
+      <Collapse title="مقاطع صوتية مخصّصة" icon="🎙️" className="max-w-2xl">
+        <SoundClipsManager data={data} refresh={refresh} flash={flash} />
+      </Collapse>
     </div>
   );
 }
@@ -379,8 +402,7 @@ function BackupManager({ data, refresh, flash }) {
   const stale = last === 0 || days >= 7;
 
   return (
-    <div className="glass-card rounded-2xl p-4 sm:p-6 max-w-lg">
-      <h2 className="font-display text-xl sm:text-2xl text-gold2 mb-2">💾 النسخ الاحتياطي</h2>
+    <div>
       <p className="text-white/50 text-sm mb-3">
         نزّل نسخة من كل بيانات الدوري (فرق، مجموعات، مباريات، أحداث، أرشيف) واحتفظ بها على جهازك. يمكنك استعادتها في أي وقت.
       </p>
@@ -483,8 +505,7 @@ function SoundClipsManager({ data, refresh, flash }) {
   }
 
   return (
-    <div className="glass-card rounded-2xl p-4 sm:p-6 max-w-2xl">
-      <h2 className="font-display text-xl sm:text-2xl text-gold2 mb-2">🎙️ مقاطع صوتية مخصّصة لأحداث المباراة</h2>
+    <div>
       <p className="text-white/50 text-sm mb-5">
         ارفع مقطعك الصوتي الخاص لكل نوع حدث — بمجرد تسجيل هدف أو تصدٍّ أو بطاقة في أي مباراة مباشرة،
         سيُشغَّل مقطعك تلقائيًا للزوار. وبدون مقطع لا يُسمع أي صوت.
@@ -532,12 +553,14 @@ function SoundClipsManager({ data, refresh, flash }) {
 function TeamsTab({ data, refresh, flash }) {
   const [name, setName] = useState("");
   const [group, setGroup] = useState("");
+  const [logo, setLogo] = useState("");
 
   async function addTeam() {
     if (!name.trim()) return;
     try {
-      await callApi("/api/teams", "POST", { name, group: group || null });
+      await callApi("/api/teams", "POST", { name, group: group || null, logo });
       setName("");
+      setLogo("");
       await refresh();
       flash("تمت إضافة الفريق");
     } catch (e) {
@@ -549,6 +572,7 @@ function TeamsTab({ data, refresh, flash }) {
     try {
       await callApi(`/api/teams/${id}`, "PUT", patch);
       await refresh();
+      if ("logo" in patch) flash(patch.logo ? "🛡️ تم حفظ الشعار" : "تمت إزالة الشعار");
     } catch (e) {
       flash(e.message, true);
     }
@@ -576,80 +600,88 @@ function TeamsTab({ data, refresh, flash }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="glass-card rounded-2xl p-4 sm:p-6">
-        <h2 className="font-display text-xl sm:text-2xl text-gold2 mb-4">إضافة فريق جديد</h2>
-        <div className="flex flex-wrap gap-3">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم الفريق" className="flex-1 min-w-[200px] rounded-lg bg-black/30 border border-white/10 px-4 py-2.5 outline-none focus:border-gold/50" />
-          <select value={group} onChange={(e) => setGroup(e.target.value)} className="rounded-lg bg-black/30 border border-white/10 px-4 py-2.5 outline-none focus:border-gold/50">
+    <div className="space-y-4">
+      <Collapse title="إضافة فريق جديد" icon="➕" defaultOpen={data.teams.length === 0}>
+        <div className="flex items-start gap-3 flex-wrap">
+          <LogoPicker value={logo} name={name} onChange={setLogo} size={64} />
+          <div className="flex-1 min-w-[200px] space-y-2">
+            <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTeam()} placeholder="اسم الفريق" className="w-full rounded-xl bg-black/30 border border-white/10 px-4 py-3 outline-none focus:border-gold/50" />
+            <div className="flex gap-2">
+              <select value={group} onChange={(e) => setGroup(e.target.value)} className="flex-1 rounded-xl bg-black/30 border border-white/10 px-3 py-3 outline-none focus:border-gold/50">
+                <option value="">بدون مجموعة</option>
+                {data.groups.map((g) => (
+                  <option key={g.id} value={g.id}>المجموعة {g.name}</option>
+                ))}
+              </select>
+              <button onClick={addTeam} className="px-6 py-3 rounded-xl bg-gold text-black font-bold active:scale-95 transition">إضافة</button>
+            </div>
+          </div>
+        </div>
+        <p className="text-[11px] text-white/35 mt-3">اضغط على المربع المنقّط لرفع الشعار — يُضبط تلقائيًا ويمكنك تحريكه وتكبيره قبل الحفظ.</p>
+      </Collapse>
+
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 className="font-display text-xl sm:text-2xl text-gold2">كل الفرق ({data.teams.length})</h2>
+        <button onClick={recalc} className="text-xs px-3 py-2 rounded-lg border border-gold/40 text-gold2 hover:bg-gold/10 transition">
+          تحديث النقاط من النتائج
+        </button>
+      </div>
+
+      {data.teams.length === 0 ? (
+        <p className="text-white/40 text-sm">لا يوجد فرق بعد.</p>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-3">
+          {data.teams.map((t) => (
+            <TeamCard key={t.id} team={t} groups={data.groups} updateTeam={updateTeam} deleteTeam={deleteTeam} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TeamCard({ team: t, groups, updateTeam, deleteTeam }) {
+  const [open, setOpen] = useState(false);
+  const fields = [["played", "لعب"], ["won", "فوز"], ["drawn", "تعادل"], ["lost", "خسارة"], ["gf", "له"], ["ga", "عليه"], ["points", "نقاط"]];
+  return (
+    <div className="glass-card rounded-2xl p-3 sm:p-4">
+      <div className="flex items-center gap-3">
+        <LogoPicker team={t} size={52} onChange={(url) => updateTeam(t.id, { logo: url })} />
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <input
+            key={t.name}
+            defaultValue={t.name}
+            onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && updateTeam(t.id, { name: e.target.value })}
+            className="w-full bg-transparent font-brand text-xl border-b border-transparent focus:border-gold/50 outline-none"
+          />
+          <select value={t.group || ""} onChange={(e) => updateTeam(t.id, { group: e.target.value || null })} className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs">
             <option value="">بدون مجموعة</option>
-            {data.groups.map((g) => (
+            {groups.map((g) => (
               <option key={g.id} value={g.id}>المجموعة {g.name}</option>
             ))}
           </select>
-          <button onClick={addTeam} className="px-5 py-2.5 rounded-lg bg-gold/90 text-black font-semibold hover:bg-gold2 transition">إضافة</button>
+        </div>
+        <div className="text-center shrink-0">
+          <p className="font-display text-3xl text-gold2 leading-none">{t.points}</p>
+          <p className="text-[10px] text-white/40">نقاط</p>
         </div>
       </div>
-
-      <div className="glass-card rounded-2xl p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <h2 className="font-display text-xl sm:text-2xl text-gold2">كل الفرق ({data.teams.length})</h2>
-          <button onClick={recalc} className="text-xs px-3 py-2 rounded-lg border border-gold/40 text-gold2 hover:bg-gold/10 transition">
-            تحديث النقاط تلقائيًا من نتائج المباريات
-          </button>
-        </div>
-
-        {data.teams.length === 0 ? (
-          <p className="text-white/40 text-sm">لا يوجد فرق بعد.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[720px]">
-              <thead>
-                <tr className="text-white/40 text-xs">
-                  <th className="text-right font-normal pb-2">الفريق</th>
-                  <th className="text-right font-normal pb-2">المجموعة</th>
-                  <th className="pb-2 w-14">لعب</th>
-                  <th className="pb-2 w-14">فوز</th>
-                  <th className="pb-2 w-14">تعادل</th>
-                  <th className="pb-2 w-14">خسارة</th>
-                  <th className="pb-2 w-14">له</th>
-                  <th className="pb-2 w-14">عليه</th>
-                  <th className="pb-2 w-16">نقاط</th>
-                  <th className="pb-2 w-10"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.teams.map((t) => (
-                  <tr key={t.id} className="border-t border-white/5">
-                    <td className="py-2">
-                      <input defaultValue={t.name} onBlur={(e) => e.target.value !== t.name && updateTeam(t.id, { name: e.target.value })} className="bg-transparent border-b border-transparent hover:border-white/20 focus:border-gold/50 outline-none w-32" />
-                    </td>
-                    <td className="py-2">
-                      <select value={t.group || ""} onChange={(e) => updateTeam(t.id, { group: e.target.value || null })} className="bg-transparent border border-white/10 rounded px-2 py-1 text-xs">
-                        <option value="">—</option>
-                        {data.groups.map((g) => (
-                          <option key={g.id} value={g.id}>{g.name}</option>
-                        ))}
-                      </select>
-                    </td>
-                    {["played", "won", "drawn", "lost", "gf", "ga"].map((field) => (
-                      <td key={field} className="py-2 text-center">
-                        <input type="number" defaultValue={t[field]} onBlur={(e) => Number(e.target.value) !== t[field] && updateTeam(t.id, { [field]: Number(e.target.value) })} className="w-12 text-center bg-black/20 border border-white/10 rounded px-1 py-1 outline-none focus:border-gold/50" />
-                      </td>
-                    ))}
-                    <td className="py-2 text-center">
-                      <input type="number" defaultValue={t.points} onBlur={(e) => Number(e.target.value) !== t.points && updateTeam(t.id, { points: Number(e.target.value) })} className="w-14 text-center bg-black/20 border border-gold/30 rounded px-1 py-1 outline-none focus:border-gold/60 font-display text-base text-gold2" />
-                    </td>
-                    <td className="py-2 text-center">
-                      <button onClick={() => deleteTeam(t.id)} className="text-red-400/70 hover:text-red-400 text-xs">حذف</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="flex items-center justify-between mt-3">
+        <button onClick={() => setOpen((v) => !v)} className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-white/70 active:scale-95 transition">
+          {open ? "▴ إخفاء الأرقام" : "✏️ تعديل الأرقام"}
+        </button>
+        <button onClick={() => deleteTeam(t.id)} className="text-red-400/70 hover:text-red-400 text-xs">حذف الفريق</button>
       </div>
+      {open && (
+        <div className="grid grid-cols-2 gap-2 mt-3 pop-in">
+          {fields.map(([k, l]) => (
+            <div key={k} className="flex items-center justify-between gap-2 rounded-xl bg-black/20 px-2 py-1.5">
+              <span className="text-xs text-white/60">{l}</span>
+              <Stepper value={t[k]} onCommit={(n) => updateTeam(t.id, { [k]: n })} tone={k === "points" ? "text-gold2" : ""} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -748,6 +780,12 @@ function GroupsTab({ data, refresh, flash }) {
 function MatchesTab({ data, refresh, flash, celebrate }) {
   const teamById = Object.fromEntries(data.teams.map((t) => [t.id, t]));
   const groupMatches = data.matches.filter((m) => m.stage === "group");
+  const [filter, setFilter] = useState("all");
+  const pass = (m) =>
+    filter === "all" ||
+    (filter === "live" && m.clock?.running) ||
+    (filter === "todo" && !m.played && !m.clock?.running) ||
+    (filter === "done" && m.played && !m.clock?.running);
 
   async function saveScore(m, scoreA, scoreB) {
     const played = scoreA !== "" && scoreB !== "";
@@ -833,8 +871,13 @@ function MatchesTab({ data, refresh, flash, celebrate }) {
 
   return (
     <div className="space-y-6">
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+        {[["all", "الكل"], ["live", "🔴 مباشر"], ["todo", "🕐 لم تبدأ"], ["done", "✅ انتهت"]].map(([id, l]) => (
+          <button key={id} onClick={() => setFilter(id)} className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold border transition active:scale-95 ${filter === id ? "bg-gold text-black border-gold" : "border-white/15 text-white/60"}`}>{l}</button>
+        ))}
+      </div>
       {data.groups.map((g) => {
-        const matches = groupMatches.filter((m) => m.group === g.id);
+        const matches = groupMatches.filter((m) => m.group === g.id).filter(pass);
         const groupTeams = data.teams.filter((t) => t.group === g.id);
         const table = computeStandings(data.teams, data.matches, g.id);
         return (
@@ -843,8 +886,10 @@ function MatchesTab({ data, refresh, flash, celebrate }) {
               <h2 className="font-display text-xl sm:text-2xl text-gold2">المجموعة {g.name}</h2>
               <ShareStandingsButton leagueName={data.settings?.leagueName} groupName={g.name} table={table} />
             </div>
-            <div className="overflow-x-auto mb-5">
-              <table className="w-full text-xs min-w-[520px]">
+            <details className="mb-4">
+            <summary className="cursor-pointer select-none text-sm text-gold2/80 mb-2">📊 جدول الترتيب</summary>
+            <div className="overflow-x-auto mb-2">
+              <table className="w-full text-xs min-w-[420px]">
                 <thead>
                   <tr className="text-white/40">
                     <th className="text-right font-normal pb-2">الفريق</th>
@@ -874,6 +919,7 @@ function MatchesTab({ data, refresh, flash, celebrate }) {
                 يُحدَّث هذا الجدول فورًا فور حفظ نتيجة أي مباراة أدناه.
               </p>
             </div>
+            </details>
 
             <div className="space-y-2 mb-4">
               {matches.length === 0 ? (
@@ -951,7 +997,43 @@ function ManualMatchForm({ teams, onAdd }) {
   );
 }
 
-function MatchRow({ match, teamA, teamB, onSave, onDelete, onSaveDateTime, onSaveDetails, onSaveClock, knockout, onSetWinner }) {
+// صف مباراة مطوي افتراضيًا (سطر واحد)، يُفتح بضغطة، وتُفتح المباشرة تلقائيًا — يقصّر الصفحة كثيرًا
+function MatchRow(props) {
+  const { match, teamA, teamB } = props;
+  const live = !!match.clock?.running;
+  const [open, setOpen] = useState(live);
+  useEffect(() => {
+    if (live) setOpen(true);
+  }, [live]);
+  const hasScore = match.scoreA != null && match.scoreB != null;
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="w-full text-start rounded-2xl border border-white/10 bg-black/20 px-3 py-3 mb-2 flex items-center gap-2 active:scale-[.99] transition hover:border-gold/40"
+      >
+        <TeamLogo team={teamA} size={28} />
+        <span className="flex-1 min-w-0 truncate text-sm font-semibold">{teamA?.name || "—"}</span>
+        <span className={`font-display text-xl tabular-nums px-1 ${match.played ? "text-gold2" : "text-white/30"}`} dir="ltr">{hasScore ? `${match.scoreA} - ${match.scoreB}` : "vs"}</span>
+        <span className="flex-1 min-w-0 truncate text-sm font-semibold text-end">{teamB?.name || "—"}</span>
+        <TeamLogo team={teamB} size={28} />
+        <span className="text-xs">{match.played ? "✅" : "🕐"}</span>
+        <span className="text-white/30">▾</span>
+      </button>
+    );
+  }
+  return (
+    <div>
+      {!live && (
+        <button onClick={() => setOpen(false)} className="text-xs text-white/40 hover:text-white mb-1 px-1">▴ طيّ المباراة</button>
+      )}
+      <MatchRowFull {...props} />
+    </div>
+  );
+}
+
+function MatchRowFull({ match, teamA, teamB, onSave, onDelete, onSaveDateTime, onSaveDetails, onSaveClock, knockout, onSetWinner }) {
   const [a, setA] = useState(match.scoreA ?? "");
   const [b, setB] = useState(match.scoreB ?? "");
   useEffect(() => {
@@ -971,7 +1053,7 @@ function MatchRow({ match, teamA, teamB, onSave, onDelete, onSaveDateTime, onSav
   const scoreCls = "w-14 h-14 sm:w-28 sm:h-28 text-center text-3xl sm:text-7xl font-display text-gold2 bg-black/40 border-2 border-white/15 rounded-2xl outline-none focus:border-gold/60";
   const stepCls = "w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-white/20 text-lg sm:text-xl text-white/70 hover:bg-white/10 active:scale-95 transition";
   return (
-    <div className={`rounded-2xl sm:rounded-3xl border-2 p-2.5 sm:p-6 mb-4 sm:mb-5 ${live ? "border-red-500/60 bg-gradient-to-b from-red-950/30 to-transparent shadow-[0_0_35px_rgba(239,68,68,0.18)]" : "border-white/10 bg-black/20"}`}>
+    <div className={`rounded-2xl sm:rounded-3xl border-2 p-2.5 sm:p-6 mb-4 sm:mb-5 ${live ? "live-ring border-red-500/60 bg-gradient-to-b from-red-950/30 to-transparent shadow-[0_0_35px_rgba(239,68,68,0.18)]" : "border-white/10 bg-black/20"}`}>
       <div className="flex items-center justify-between mb-4">
         <span className={`text-xs sm:text-sm px-3 py-1 rounded-full font-bold ${live ? "bg-red-500/20 text-red-300 animate-pulse" : match.played ? "bg-green-500/15 text-green-300" : "bg-white/10 text-white/50"}`}>
           {live ? "🔴 مباشر الآن" : match.played ? "✅ انتهت / مسجّلة" : "🕐 لم تبدأ بعد"}
@@ -981,6 +1063,7 @@ function MatchRow({ match, teamA, teamB, onSave, onDelete, onSaveDateTime, onSav
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-6">
         <div className="text-center min-w-0">
+          <TeamLogo team={teamA} size={48} className="mx-auto mb-1" />
           <p className="font-brand text-base sm:text-4xl text-white leading-tight break-words">{teamA?.name || "—"}</p>
           <div className="flex justify-center gap-2 mt-3">
             <button onClick={() => bump("A", -1)} className={stepCls}>−</button>
@@ -993,6 +1076,7 @@ function MatchRow({ match, teamA, teamB, onSave, onDelete, onSaveDateTime, onSav
           <input type="number" value={b} onChange={(e) => setB(e.target.value)} onBlur={() => onSave(match, a, b)} className={scoreCls} />
         </div>
         <div className="text-center min-w-0">
+          <TeamLogo team={teamB} size={48} className="mx-auto mb-1" />
           <p className="font-brand text-base sm:text-4xl text-white leading-tight break-words">{teamB?.name || "—"}</p>
           <div className="flex justify-center gap-2 mt-3">
             <button onClick={() => bump("B", -1)} className={stepCls}>−</button>
@@ -1056,6 +1140,7 @@ function MatchClockControls({ match, onSaveClock }) {
   useEffect(() => {
     if (isFinished && clock.running && !finishedNotified.current) {
       finishedNotified.current = true;
+      playAlarm(5000); // منبّه 5 ثوانٍ عند انتهاء وقت المباراة
       onSaveClock(match.id, { running: false, startedAt: null, remainingSeconds: 0, totalSeconds: clock.totalSeconds });
     }
     if (!isFinished) finishedNotified.current = false;
@@ -1067,6 +1152,7 @@ function MatchClockControls({ match, onSaveClock }) {
   }
   function start() {
     if (remainingSeconds <= 0) return;
+    primeAudio(); // يسمح للمتصفح بتشغيل المنبّه لاحقًا
     onSaveClock(match.id, { running: true, startedAt: Date.now(), totalSeconds, remainingSeconds });
   }
   function pause() {
@@ -1100,6 +1186,7 @@ function MatchClockControls({ match, onSaveClock }) {
             <button onClick={pause} className={`${big} bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30`}>⏸ إيقاف مؤقت</button>
           )}
           <button onClick={reset} className={`${big} border-white/20 text-white/60 hover:bg-white/5`}>↺ إعادة ضبط</button>
+          <button onClick={() => { primeAudio(); playAlarm(1500); }} className={`${big} border-white/20 text-white/60 hover:bg-white/5`} title="تجربة المنبّه">🔔</button>
         </div>
       </div>
       <div className="h-2.5 rounded-full bg-white/10 mt-4 overflow-hidden">
@@ -1803,12 +1890,13 @@ function PlayersTab({ data, refresh, flash }) {
   );
 
   async function addPlayer(teamId, name, clearInput) {
-    if (!name?.trim()) return;
+    const names = String(name || "").split(/[\n,،]+/).map((s) => s.trim()).filter(Boolean);
+    if (!names.length) return;
     try {
-      await callApi("/api/players", "POST", { teamId, name });
+      for (const n of names) await callApi("/api/players", "POST", { teamId, name: n });
       clearInput();
       await refresh();
-      flash("تمت إضافة اللاعب");
+      flash(names.length > 1 ? `تمت إضافة ${names.length} لاعبين` : "تمت إضافة اللاعب");
     } catch (e) {
       flash(e.message, true);
     }
@@ -1875,62 +1963,62 @@ function PlayersTab({ data, refresh, flash }) {
 
 function TeamPlayersCard({ team, goalsByPlayerId, onAdd, onRemove, onSetCaptain, onSetPos }) {
   const [name, setName] = useState("");
+  const [open, setOpen] = useState(false);
+  const count = (team.players || []).length;
   return (
-    <div className="glass-card rounded-2xl p-5">
-      <h3 className="font-display text-xl text-gold2 mb-3">{team.name}</h3>
-      {(team.players || []).length === 0 ? (
-        <p className="text-white/30 text-xs mb-3">لا لاعبون مسجّلون بعد.</p>
-      ) : (
-        <ul className="space-y-1.5 mb-3">
-          {team.players.map((p) => (
-            <li key={p.id} className="flex items-center justify-between text-sm rounded-lg border border-white/10 px-3 py-1.5">
-              <span className="flex items-center gap-1.5">
-                {p.name}
-                {team.captainId === p.id && <span className="text-gold2 text-xs font-bold" title="كابتن الفريق">(C)</span>}
-              </span>
-              <span className="flex items-center gap-2">
-                {goalsByPlayerId[p.id] > 0 && (
-                  <span className="text-xs text-gold2 font-display text-base">⚽ {goalsByPlayerId[p.id]}</span>
-                )}
-                <select value={p.pos || ""} onChange={(e) => onSetPos(team.id, p.id, e.target.value)} className="bg-black/40 border border-white/15 rounded px-1 py-1 text-[11px] outline-none" title="مركز اللاعب">
-                  <option value="">المركز؟</option>
-                  <option value="GK">🧤 حارس</option>
-                  <option value="DEF">🛡️ مدافع</option>
-                  <option value="MID">🎯 وسط</option>
-                  <option value="FWD">⚽ مهاجم</option>
-                </select>
-                <button
-                  onClick={() => onSetCaptain(team.id, team.captainId === p.id ? null : p.id)}
-                  className={`text-xs ${team.captainId === p.id ? "text-gold2" : "text-white/30 hover:text-gold2"}`}
-                  title="تعيين ككابتن"
-                >
-                  {team.captainId === p.id ? "★ كابتن" : "تعيين كابتن"}
-                </button>
-                <button onClick={() => onRemove(team.id, p.id)} className="text-red-400/60 hover:text-red-400 text-xs">حذف</button>
-              </span>
-            </li>
-          ))}
-        </ul>
+    <div className="glass-card rounded-2xl">
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full flex items-center gap-3 p-4 text-start">
+        <TeamLogo team={team} size={36} />
+        <span className="flex-1 font-display text-xl text-gold2 truncate">{team.name}</span>
+        <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/60">{count} لاعب</span>
+        <span className={`text-white/40 transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+      </button>
+      {open && (
+        <div className="px-4 pb-4 pop-in">
+          {count === 0 ? (
+            <p className="text-white/30 text-xs mb-3">لا لاعبون مسجّلون بعد.</p>
+          ) : (
+            <ul className="space-y-1.5 mb-3">
+              {team.players.map((p) => (
+                <li key={p.id} className="rounded-xl border border-white/10 px-3 py-2 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{p.name}</span>
+                      {team.captainId === p.id && <span className="text-gold2 text-xs font-bold" title="كابتن الفريق">(C)</span>}
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      {goalsByPlayerId[p.id] > 0 && <span className="text-gold2 font-display text-base">⚽ {goalsByPlayerId[p.id]}</span>}
+                      <select value={p.pos || ""} onChange={(e) => onSetPos(team.id, p.id, e.target.value)} className="bg-black/40 border border-white/15 rounded-lg px-1.5 py-1.5 text-[11px] outline-none" title="مركز اللاعب">
+                        <option value="">المركز؟</option>
+                        <option value="GK">🧤 حارس</option>
+                        <option value="DEF">🛡️ مدافع</option>
+                        <option value="MID">🎯 وسط</option>
+                        <option value="FWD">⚽ مهاجم</option>
+                      </select>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <button onClick={() => onSetCaptain(team.id, team.captainId === p.id ? null : p.id)} className={`text-xs ${team.captainId === p.id ? "text-gold2" : "text-white/40 hover:text-gold2"}`}>
+                      {team.captainId === p.id ? "★ كابتن" : "تعيين كابتن"}
+                    </button>
+                    <button onClick={() => onRemove(team.id, p.id)} className="text-red-400/60 hover:text-red-400 text-xs">حذف</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex gap-2">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && onAdd(team.id, name, () => setName(""))}
+              placeholder="اسم لاعب (أو عدة أسماء بفاصلة)"
+              className="flex-1 min-w-0 rounded-xl bg-black/30 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-gold/50"
+            />
+            <button onClick={() => onAdd(team.id, name, () => setName(""))} className="px-4 py-2.5 rounded-xl bg-gold text-black text-sm font-bold active:scale-95 transition">إضافة</button>
+          </div>
+        </div>
       )}
-      <div className="flex gap-2">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              onAdd(team.id, name, () => setName(""));
-            }
-          }}
-          placeholder="اسم لاعب جديد"
-          className="flex-1 rounded-lg bg-black/30 border border-white/10 px-3 py-2 text-sm outline-none focus:border-gold/50"
-        />
-        <button
-          onClick={() => onAdd(team.id, name, () => setName(""))}
-          className="px-3 py-2 rounded-lg bg-gold/90 text-black text-sm font-semibold hover:bg-gold2 transition"
-        >
-          إضافة
-        </button>
-      </div>
     </div>
   );
 }
@@ -2200,5 +2288,46 @@ function FullTableCompact({ teams }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+
+/* ---------------- مكوّنات مساعدة ---------------- */
+// قسم قابل للطي: يقصّر الصفحات الطويلة
+function Collapse({ title, icon, badge, defaultOpen = false, children, className = "" }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className={`glass-card rounded-2xl ${className}`}>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full flex items-center gap-3 px-4 sm:px-6 py-4 text-start">
+        {icon && <span className="text-xl">{icon}</span>}
+        <span className="flex-1 font-display text-xl sm:text-2xl text-gold2">{title}</span>
+        {badge != null && <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/60">{badge}</span>}
+        <span className={`text-white/40 transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+      </button>
+      {open && <div className="px-4 sm:px-6 pb-4 sm:pb-6 pop-in">{children}</div>}
+    </section>
+  );
+}
+
+// عدّاد بأزرار +/- كبيرة؛ يحفظ تلقائيًا بعد توقّف الضغط بلحظة (بدل كتابة الرقم والخروج من الحقل)
+function Stepper({ value, onCommit, min = 0, max = 999, tone = "" }) {
+  const [v, setV] = useState(Number(value) || 0);
+  const timer = useRef(null);
+  useEffect(() => setV(Number(value) || 0), [value]);
+  const push = (n) => {
+    const nv = Math.max(min, Math.min(max, Math.round(Number(n) || 0)));
+    setV(nv);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => onCommit(nv), 450);
+    try {
+      navigator.vibrate?.(8);
+    } catch {}
+  };
+  return (
+    <div className="inline-flex items-center rounded-xl border border-white/15 bg-black/30 overflow-hidden" dir="ltr">
+      <button type="button" onClick={() => push(v - 1)} className="w-10 h-10 text-xl text-white/70 active:bg-white/10" aria-label="إنقاص">−</button>
+      <input type="number" inputMode="numeric" value={v} onFocus={(e) => e.target.select()} onChange={(e) => push(e.target.value)} className={`w-11 h-10 text-center bg-transparent outline-none font-display text-lg ${tone}`} />
+      <button type="button" onClick={() => push(v + 1)} className="w-10 h-10 text-xl text-white/70 active:bg-white/10" aria-label="زيادة">+</button>
+    </div>
   );
 }
