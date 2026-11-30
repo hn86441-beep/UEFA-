@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import TeamLogo from "./TeamLogo";
 
 // وقت انطلاق المباراة (ms) أو null إن لم يُحدَّد تاريخ
 export function kickoffMs(m) {
@@ -62,8 +63,9 @@ function dateLabel(m) {
 function TeamName({ team, className = "" }) {
   if (!team) return <span className={className}>—</span>;
   return (
-    <Link href={`/team/${team.id}`} className={`hover:text-gold2 transition ${className}`}>
-      {team.name}
+    <Link href={`/team/${team.id}`} className={`hover:text-gold2 transition inline-flex items-center gap-1.5 min-w-0 ${className}`}>
+      <TeamLogo team={team} size={20} />
+      <span className="truncate">{team.name}</span>
     </Link>
   );
 }
