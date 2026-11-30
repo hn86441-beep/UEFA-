@@ -37,6 +37,30 @@ function fail(message, status = 400) {
 // كل طلب كتابة يُنفَّذ بالتتابع، فلا يمحو طلبٌ تعديلَ طلب آخر (سبب ضياع الأحداث)
 const serialize = (fn) => withLock("league-write", fn);
 
+// ===== شعارات الفرق =====
+// تُخزَّن كـ data URL داخل بيانات الفريق، وتُقدَّم للزوار كصور مستقلة قابلة للتخزين المؤقت
+// (/api/logo/<id>?v=...) حتى لا تثقل استجابة البيانات التي تُحدَّث كل بضع ثوانٍ.
+const LOGO_RE = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+function checkLogo(v) {
+  if (v === "" || v == null) return null;
+  if (typeof v !== "string" || v.length > 160000 || !LOGO_RE.test(v)) {
+    return "صيغة الشعار غير صالحة أو حجمه كبير (الحد الأقصى نحو 120 كيلوبايت)";
+  }
+  return null;
+}
+function logoVersion(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i += 7) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36) + s.length.toString(36);
+}
+function withLogoUrls(data) {
+  if (!data?.teams) return data;
+  data.teams = data.teams.map((t) =>
+    t.logo && t.logo.startsWith("data:") ? { ...t, logo: `/api/logo/${encodeURIComponent(t.id)}?v=${logoVersion(t.logo)}` } : t
+  );
+  return data;
+}
+
 async function readBody(req) {
   return req.json().catch(() => ({}));
 }
@@ -87,7 +111,7 @@ async function handleGET(req, { params }) {
       ...data.settings,
       soundClips: Object.fromEntries(Object.keys(clips).map((k) => [k, `/api/sounds/${k}`])),
     };
-    return ok(data);
+    return ok(withLogoUrls(data));
   }
   // نسخة خفيفة للزوار (بلا ملفات صوت) + قائمة أنواع المقاطع لتشغيلها كملفات
   if (seg === "lite") {
@@ -101,7 +125,7 @@ async function handleGET(req, { params }) {
       types = Object.keys(pub.clips || {});
     } catch {}
     return ok(
-      { ...data, settings: { ...data.settings, soundClips: undefined }, soundsVersion: version, soundTypes: types },
+      { ...withLogoUrls(data), settings: { ...data.settings, soundClips: undefined }, soundsVersion: version, soundTypes: types },
       { headers: { "Cache-Control": "public, s-maxage=2, stale-while-revalidate=5" } }
     );
   }
@@ -141,6 +165,22 @@ async function handleGET(req, { params }) {
       vercelEnv: process.env.VERCEL_ENV || "غير معروف",
       region: process.env.VERCEL_REGION || "غير معروف",
       deploymentUrl: process.env.VERCEL_URL || "غير معروف",
+    });
+  }
+  // شعار فريق كصورة حقيقية (مخزَّنة مؤقتًا في المتصفح بشدة عند وجود ?v=)
+  if (p[0] === "logo" && p.length === 2) {
+    const data = await getData();
+    const t = (data.teams || []).find((x) => x.id === p[1]);
+    const m = (t?.logo || "").match(/^data:([^;,]+);base64,(.*)$/);
+    if (!m) return new Response(null, { status: 404 });
+    const buf = Buffer.from(m[2], "base64");
+    const versioned = !!new URL(req.url).searchParams.get("v");
+    return new Response(buf, {
+      headers: {
+        "Content-Type": m[1],
+        "Content-Length": String(buf.length),
+        "Cache-Control": versioned ? "public, max-age=31536000, immutable" : "public, max-age=60",
+      },
     });
   }
   // بثّ مقطع صوتي كملف حقيقي مع دعم Range (ضروري لتشغيل الصوت على آيفون/سفاري)
@@ -262,6 +302,8 @@ async function handlePOST(req, { params }) {
   // ---- إضافة فريق ----
   if (seg === "teams") {
     if (!body.name?.trim()) return fail("اسم الفريق مطلوب");
+    const logoErr = checkLogo(body.logo);
+    if (logoErr) return fail(logoErr);
     const data = await getData();
     const team = {
       id: uid("t"),
@@ -450,6 +492,10 @@ async function handlePUT(req, { params }) {
   if (p[0] === "teams" && p.length === 2) {
     const t = data.teams.find((t) => t.id === p[1]);
     if (!t) return fail("الفريق غير موجود", 404);
+    if ("logo" in body) {
+      const logoErr = checkLogo(body.logo);
+      if (logoErr) return fail(logoErr);
+    }
     const allowed = ["name", "group", "logo", "played", "won", "drawn", "lost", "gf", "ga", "points", "players", "captainId"];
     allowed.forEach((k) => { if (k in body) t[k] = body[k]; });
     await saveData(data);
