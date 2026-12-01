@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import TeamLogo from "./TeamLogo";
 
 const P = 280; // حجم المعاينة بالبكسل
@@ -170,10 +171,9 @@ function LogoEditor({ file, onCancel, onDone }) {
   const onUp = (e) => pointers.current.delete(e.pointerId);
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center" onClick={() => onCancel()}>
+    <div className="fixed inset-0 z-[1000] bg-black/85 flex items-end sm:items-center justify-center overflow-y-auto">
       <div
-        className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#0b0f24] border border-gold/25 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pop-in"
-        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm max-h-[100dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0b0f24] border border-gold/25 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <p className="font-display text-xl text-gold2 text-center mb-3">ضبط الشعار</p>
 
@@ -270,6 +270,9 @@ export default function LogoPicker({ team, value, name, onChange, size = 56 }) {
           setFile(f);
         }}
       />
+      <button type="button" onClick={() => inp.current?.click()} className="block mx-auto mt-1.5 text-[11px] font-bold text-gold2">
+        {shown ? "تغيير الشعار" : "رفع شعار"}
+      </button>
       {shown ? (
         <button
           type="button"
@@ -283,20 +286,22 @@ export default function LogoPicker({ team, value, name, onChange, size = 56 }) {
         </button>
       ) : null}
       {err && <p className="text-[10px] text-red-300 mt-1 max-w-[90px]">{err}</p>}
-      {file && (
-        <LogoEditor
-          file={file}
-          onCancel={(m) => {
-            setFile(null);
-            if (m) setErr(m);
-          }}
-          onDone={(url) => {
-            setFile(null);
-            setLocal(url);
-            onChange(url);
-          }}
-        />
-      )}
+      {file &&
+        createPortal(
+          <LogoEditor
+            file={file}
+            onCancel={(m) => {
+              setFile(null);
+              if (typeof m === "string" && m) setErr(m);
+            }}
+            onDone={(url) => {
+              setFile(null);
+              setLocal(url);
+              onChange(url);
+            }}
+          />,
+          document.body
+        )}
     </div>
   );
 }
